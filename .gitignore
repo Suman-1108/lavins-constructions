@@ -3,7 +3,9 @@ node_modules/
 .env.*
 !.env.example
 .next/
+.vercel
 uploads/
 *.log
+*.tsbuildinfo
 frontend/public/lanvins-frames/
 frontend/public/lanvins-frames-4k/
