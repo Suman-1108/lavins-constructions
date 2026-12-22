@@ -98,6 +98,8 @@ export function PortfolioShowcaseSection({ projects }: { projects: Project[] }) 
                 key={active.slug}
                 src={resolveMediaUrl(active.heroImage)}
                 alt={active.title}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <span className="absolute top-4 left-4 rounded-full bg-white/95 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#AC1A2D] shadow-sm">
@@ -137,6 +139,8 @@ export function PortfolioShowcaseSection({ projects }: { projects: Project[] }) 
                 <img
                   src={resolveMediaUrl(secondaryImage)}
                   alt={nextProject?.title || active.title}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">

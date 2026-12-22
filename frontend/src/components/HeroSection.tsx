@@ -139,6 +139,7 @@ export function HeroSection() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<(HTMLImageElement | null)[]>(new Array(TOTAL_FRAMES).fill(null));
   const currentFrameRef = useRef(0);
+  const inFlightRef = useRef<Map<number, Promise<void>>>(new Map());
   const [stageIdx, setStageIdx] = useState(0);
 
   const isMobile = useIsMobile();
@@ -205,37 +206,105 @@ export function HeroSection() {
     ctx.drawImage(img, 0, 0, srcW, srcH, dx, dy, drawW, drawH);
   }, []);
 
+  const loadFrame = useCallback(
+    (idx: number, isCancelled?: () => boolean): Promise<void> => {
+      const existing = imagesRef.current[idx];
+      if (existing && existing.complete && existing.naturalWidth > 0) {
+        return Promise.resolve();
+      }
+      const pending = inFlightRef.current.get(idx);
+      if (pending) return pending;
+
+      const promise = new Promise<void>((resolve) => {
+        let attempt = 0;
+        const maxRetries = 2;
+
+        const tryLoad = () => {
+          if (isCancelled?.()) {
+            inFlightRef.current.delete(idx);
+            resolve();
+            return;
+          }
+          const img = new window.Image();
+          img.decoding = 'async';
+          img.onload = () => {
+            imagesRef.current[idx] = img;
+            inFlightRef.current.delete(idx);
+            if (Math.abs(idx - currentFrameRef.current) <= 2) {
+              drawFrame(currentFrameRef.current);
+            }
+            resolve();
+          };
+          img.onerror = () => {
+            if (attempt < maxRetries && !isCancelled?.()) {
+              attempt += 1;
+              setTimeout(tryLoad, 280 * attempt);
+            } else {
+              inFlightRef.current.delete(idx);
+              resolve();
+            }
+          };
+          img.src = frameUrl(idx);
+        };
+
+        tryLoad();
+      });
+
+      inFlightRef.current.set(idx, promise);
+      return promise;
+    },
+    [drawFrame]
+  );
+
   useEffect(() => {
     let cancelled = false;
+    const isCancelled = () => cancelled;
     const remaining: number[] = [];
     for (let i = 0; i < TOTAL_FRAMES; i++) {
       if (!KEY_FRAMES.includes(i as never)) remaining.push(i);
     }
 
-    const loadSingle = (idx: number) =>
+    const waitForDocumentReady = () =>
       new Promise<void>((resolve) => {
-        const img = new window.Image();
-        img.decoding = 'async';
-        img.onload = () => {
-          imagesRef.current[idx] = img;
-          if (Math.abs(idx - currentFrameRef.current) <= 2) {
-            drawFrame(currentFrameRef.current);
-          }
-          resolve();
+        if (document.readyState === 'complete') {
+          setTimeout(resolve, 200);
+          return;
+        }
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          window.removeEventListener('load', finish);
+          setTimeout(resolve, 250);
         };
-        img.onerror = () => resolve();
-        img.src = frameUrl(idx);
+        window.addEventListener('load', finish, { once: true });
+        setTimeout(finish, 1400);
       });
 
     (async () => {
-      await Promise.all(KEY_FRAMES.map(loadSingle));
+      // Load initial hero poster frame first so first paint is immediate
+      await loadFrame(KEY_FRAMES[0], isCancelled);
       if (cancelled) return;
       drawFrame(currentFrameRef.current);
 
-      const batchSize = 10;
+      // Load the remaining 5 key stage frames in small pairs to avoid socket saturation
+      for (let i = 1; i < KEY_FRAMES.length; i += 2) {
+        if (cancelled) break;
+        await Promise.all(
+          KEY_FRAMES.slice(i, i + 2).map((frame) => loadFrame(frame, isCancelled))
+        );
+      }
+
+      // On desktop with motion enabled, wait until critical assets settle, then stream the rest gently
+      if (cancelled || isMobile || reducedMotion) return;
+      await waitForDocumentReady();
+
+      const batchSize = 3;
       for (let i = 0; i < remaining.length; i += batchSize) {
         if (cancelled) break;
-        await Promise.all(remaining.slice(i, i + batchSize).map(loadSingle));
+        await Promise.all(
+          remaining.slice(i, i + batchSize).map((frame) => loadFrame(frame, isCancelled))
+        );
       }
     })();
 
@@ -246,7 +315,7 @@ export function HeroSection() {
       cancelled = true;
       window.removeEventListener('resize', onResize);
     };
-  }, [drawFrame]);
+  }, [drawFrame, isMobile, loadFrame, reducedMotion]);
 
   useEffect(() => {
     if (isMobile || reducedMotion || !pinWrapperRef.current) return;
@@ -279,6 +348,7 @@ export function HeroSection() {
   const previewStage = (targetStageIdx: number) => {
     setStageIdx(targetStageIdx);
     const targetFrame = HERO_STAGES[targetStageIdx].frameIdx;
+    void loadFrame(targetFrame);
     if (reducedMotion) {
       currentFrameRef.current = targetFrame;
       drawFrame(targetFrame);
@@ -305,8 +375,10 @@ export function HeroSection() {
         {/* Full-Bleed Edge-to-Edge Hero Canvas */}
         <div className="relative h-[540px] sm:h-[620px] lg:h-[calc(100vh-80px)] min-h-[560px] w-full overflow-hidden bg-[#141513]">
           <img
-            src={frameUrl(activeStage.frameIdx)}
+            src={frameUrl(0)}
             alt={`${activeStage.badge} — LAVINS Constructions`}
+            decoding="async"
+            fetchPriority="high"
             className="absolute inset-0 h-full w-full object-cover"
           />
           <canvas

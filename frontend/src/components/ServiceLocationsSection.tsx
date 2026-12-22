@@ -152,6 +152,8 @@ export function ServiceLocationsSection({
                       <img
                         src={meta.image}
                         alt={loc}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     </div>
@@ -242,6 +244,8 @@ export function ServiceLocationsSection({
                       <img
                         src={resolveMediaUrl(proj.heroImage)}
                         alt={proj.title}
+                        loading="lazy"
+                        decoding="async"
                         className="h-10 w-12 rounded-lg object-cover shrink-0 border border-[#E5E5E5]"
                       />
                       <div className="min-w-0">

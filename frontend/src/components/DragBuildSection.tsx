@@ -111,6 +111,8 @@ export function DragBuildSection() {
                 key={current.month}
                 src={current.image}
                 alt={current.title}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-[300px] sm:h-[420px] object-cover transition-opacity duration-300"
               />
             </div>

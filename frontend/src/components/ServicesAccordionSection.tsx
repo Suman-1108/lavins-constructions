@@ -96,6 +96,8 @@ export function ServicesAccordionSection({ services }: { services: Service[] }) 
                       <img
                         src={resolveMediaUrl(svc.heroImage)}
                         alt={svc.title}
+                        loading="lazy"
+                        decoding="async"
                         className="h-36 w-full object-cover border border-white/15"
                       />
                     </div>
