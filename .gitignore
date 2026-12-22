@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.next/
+uploads/
+*.log
+frontend/public/lanvins-frames/
+frontend/public/lanvins-frames-4k/

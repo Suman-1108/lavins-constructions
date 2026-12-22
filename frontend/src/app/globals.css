@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+:root {
+  --brand-red: #AC1A2D;
+  --brand-burgundy: #750F20;
+  --pure-white: #FFFFFF;
+  --off-white: #F8F8F8;
+  --charcoal: #171717;
+  --obsidian: #111210;
+  --secondary-grey: #686868;
+  --light-border: #E5E5E5;
+  --concrete-grey: #D9D9D9;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--pure-white);
+    color: var(--charcoal);
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    background-color: var(--pure-white);
+    color: var(--charcoal);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-heading {
+    font-family: var(--font-space), var(--font-manrope), system-ui, sans-serif;
+    letter-spacing: -0.03em;
+  }
+
+  .font-editorial {
+    font-family: var(--font-cormorant), Georgia, serif;
+  }
+}
+
+.display-hero {
+  font-family: var(--font-space), var(--font-manrope), system-ui, sans-serif;
+  font-size: clamp(2.5rem, 5.2vw, 4.75rem);
+  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.display-section {
+  font-family: var(--font-space), var(--font-manrope), system-ui, sans-serif;
+  font-size: clamp(2rem, 3.8vw, 3.35rem);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.display-sub {
+  font-family: var(--font-space), var(--font-manrope), system-ui, sans-serif;
+  font-size: clamp(1.35rem, 2.2vw, 2rem);
+  line-height: 1.18;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.bg-blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(23, 23, 23, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 23, 23, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F8F8F8;
+}
+::-webkit-scrollbar-thumb {
+  background: #C4C4C4;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #AC1A2D;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
