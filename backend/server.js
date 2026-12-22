@@ -29,10 +29,25 @@ const __filename = fileURLToPath(import.meta.url);
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
 
-const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000')
+// Trust Vercel edge proxy headers for rate limiting & IP detection
+app.set('trust proxy', 1);
+
+const explicitOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
+
+if (process.env.VERCEL_URL) {
+  explicitOrigins.push(`https://${process.env.VERCEL_URL}`);
+}
+if (process.env.VERCEL_BRANCH_URL) {
+  explicitOrigins.push(`https://${process.env.VERCEL_BRANCH_URL}`);
+}
+if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+  explicitOrigins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+}
+
+const allowedOrigins = Array.from(new Set(explicitOrigins));
 
 app.use(
   helmet({
@@ -56,6 +71,24 @@ app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(cookieParser());
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.use('/api', apiLimiter);
+
+// Ensure DB connection & idempotent seed once per serverless cold start
+let initPromise = null;
+app.use(async (req, res, next) => {
+  try {
+    if (!initPromise) {
+      initPromise = (async () => {
+        await connectDB();
+        await ensureSeeded();
+      })();
+    }
+    await initPromise;
+    return next();
+  } catch (err) {
+    initPromise = null;
+    return next(err);
+  }
+});
 
 // Serve local fallback uploads safely
 app.use('/uploads', express.static(UPLOADS_DIR));
@@ -93,11 +126,16 @@ async function startServer() {
   });
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+if (
+  !process.env.VERCEL &&
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === __filename
+) {
   startServer().catch((err) => {
     console.error('[Server] Startup failed:', err);
     process.exit(1);
   });
 }
 
+export default app;
 export { app, startServer };

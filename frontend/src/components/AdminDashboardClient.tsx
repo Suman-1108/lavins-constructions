@@ -10,7 +10,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { API_BASE_URL, fetchJson, resolveMediaUrl } from '@/lib/api';
+import { fetchJson, getApiUrl, resolveMediaUrl } from '@/lib/api';
 import type {
   Enquiry,
   EnquiryStatus,
@@ -538,7 +538,7 @@ export function AdminDashboardClient() {
                 ))}
               </div>
               <a
-                href={`${API_BASE_URL}/enquiries/export/csv`}
+                href={getApiUrl('/enquiries/export/csv')}
                 className="inline-flex items-center gap-2 bg-[#171717] text-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em]"
               >
                 <Download className="h-3.5 w-3.5" />

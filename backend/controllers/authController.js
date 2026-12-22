@@ -35,11 +35,12 @@ export async function login(req, res, next) {
       { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
     );
 
-    const isProd = process.env.NODE_ENV === 'production';
+    const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+    const crossOrigin = process.env.CROSS_ORIGIN_COOKIES === 'true';
     res.cookie(COOKIE_NAME, token, {
       httpOnly: true,
       secure: isProd,
-      sameSite: isProd ? 'none' : 'lax',
+      sameSite: crossOrigin && isProd ? 'none' : 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -57,11 +58,12 @@ export async function login(req, res, next) {
 }
 
 export async function logout(req, res) {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const crossOrigin = process.env.CROSS_ORIGIN_COOKIES === 'true';
   res.clearCookie(COOKIE_NAME, {
     httpOnly: true,
     secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    sameSite: crossOrigin && isProd ? 'none' : 'lax',
   });
   return res.json({ message: 'Logged out successfully' });
 }

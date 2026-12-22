@@ -15,23 +15,56 @@ import {
   FALLBACK_SETTINGS,
 } from './fallbackData';
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+export function getApiBaseUrl(): string {
+  if (typeof window === 'undefined') {
+    // Runtime server-side (SSR / Server Components): use Vercel Services binding when injected
+    if (process.env.BACKEND_INTERNAL_URL) {
+      return new URL('/api', process.env.BACKEND_INTERNAL_URL).toString().replace(/\/$/, '');
+    }
+    if (process.env.NEXT_PUBLIC_API_URL?.startsWith('http')) {
+      return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, '');
+    }
+    return 'http://127.0.0.1:5000/api';
+  }
+
+  // Client-side browser: default to relative '/api' on same-origin Vercel Services deployments
+  return (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/$/, '');
+}
+
+export function getApiUrl(path: string): string {
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  if (typeof window === 'undefined' && process.env.BACKEND_INTERNAL_URL) {
+    return new URL(`/api${cleanPath}`, process.env.BACKEND_INTERNAL_URL).toString();
+  }
+  return `${getApiBaseUrl()}${cleanPath}`;
+}
 
 export function resolveMediaUrl(url?: string): string {
   if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/images/') || url.startsWith('/logo/') || url.startsWith('procedural:')) {
+  if (
+    url.startsWith('http://') ||
+    url.startsWith('https://') ||
+    url.startsWith('/images/') ||
+    url.startsWith('/logo/') ||
+    url.startsWith('/lanvins-frames-webp/') ||
+    url.startsWith('procedural:')
+  ) {
     return url;
   }
   if (url.startsWith('/uploads/')) {
-    const origin = API_BASE_URL.replace(/\/api\/?$/, '');
-    return `${origin}${url}`;
+    const base = getApiBaseUrl();
+    if (base.startsWith('http')) {
+      const origin = base.replace(/\/api\/?$/, '');
+      return `${origin}${url}`;
+    }
+    // Same-origin Vercel Services rewrite (/uploads/* -> backend)
+    return url;
   }
   return url;
 }
 
 async function fetchJson<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await fetch(getApiUrl(path), {
     ...options,
     credentials: 'include',
     headers: {
